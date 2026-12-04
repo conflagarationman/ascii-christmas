@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/christmas-preview.png" width="820"
+  <img src="docs/christmas.gif" width="820"
        alt="The clownfish in a Santa hat in front of a green anemone strung with coloured lights, a star on top, candy canes and presents on the sand">
 </p>
 
