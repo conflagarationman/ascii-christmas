@@ -57,6 +57,9 @@ final class Fish {
     static let eyeTint = rgb(255, 236, 170)
     static let ramp: [UInt8] = Array("-=+#@&%8BQ$".utf8)
     static let oid: UInt16 = 1
+    static let hatOid: UInt16 = 2
+    static let hatRed = rgb(226, 34, 46)
+    static let hatFur = rgb(246, 244, 250)
     /// body length in world units
     static let L: Float = 1.2
 
@@ -496,6 +499,89 @@ final class Fish {
             let pm = world(-0.48 - dx * 0.5, y0 + dy * 0.5, lateral(0.98 + dx * 0.5 + 0.03))
             let p1 = world(-0.48 - dx, y0 + dy, lateral(0.98 + dx + 0.08))
             ray(buf, cam, p0, pm, p1, lit)
+        }
+        drawHat(buf, cam, time: time)
+    }
+
+    /// A Santa hat on the crown of the head: a felt cone that flops back
+    /// and bounces a little with every beat of the tail, a band of white
+    /// fur round the bottom and a pompom on the tip.
+    private func drawHat(_ buf: CellBuffer, _ cam: Camera, time: Float) {
+        let lat = lateral(0.16)
+        let bob = sin(phase) * (0.02 + 0.03 * effort)
+        let sway = sin(phase * 0.5 + 0.7) * 0.025
+        // the hat's spine in the fish's own frame (forward, up, side)
+        let b0 = V3(0.335, 0.150, 0)
+        let b1 = V3(0.285, 0.345, 0)
+        let b2 = V3(0.135, 0.300 + bob, sway)
+        func spine(_ u: Float) -> V3 {
+            let a = lerp(b0, b1, u), b = lerp(b1, b2, u)
+            return lerp(a, b, u)
+        }
+        let N = 12, K = 10
+        let tipU: Float = 0.97
+        // the felt runs up to tipU; the last rings are the pompom
+        let pomR: Float = 0.036
+        var rings = [[Vtx]]()
+        var centers = [V3]()
+        func ring(_ c: V3, _ t: V3, _ r: Float, _ white: Bool, _ u: Float) -> [Vtx] {
+            let e1 = norm(simd_cross(t, V3(0, 0, 1)), V3(0, 1, 0))
+            let e2 = simd_cross(e1, t)
+            var out = [Vtx]()
+            let wc = world(c.x, c.y, c.z + lat)
+            for j in 0..<K {
+                let a = Float(j) / Float(K) * TAU
+                let q = c + (e1 * cos(a) + e2 * sin(a)) * r
+                let wp = world(q.x, q.y, q.z + lat)
+                let n = norm(wp - wc)
+                let diff = max(0, simd_dot(n, lightDir))
+                let face = max(0, simd_dot(n, norm(cam.pos - wp)))
+                var l = 0.32 + 0.5 * diff + 0.28 * face * face
+                if white { l = min(l + 0.12, 1) }
+                let sp = cam.project(wp)
+                out.append(Vtx(s: sp, lum: min(l, 1) * (0.45 + 0.55 * fog(sp.z)), p: V3(u, white ? 1 : 0, 0)))
+            }
+            return out
+        }
+        for k in 0..<N {
+            let u = Float(k) / Float(N - 1) * tipU
+            let c = spine(u)
+            let t = norm(spine(min(u + 0.02, 1)) - spine(max(u - 0.02, 0)))
+            let brim = u < 0.16
+            var r = 0.088 * pow(1 - u, 0.85) + 0.008
+            if brim { r += 0.018 * sin(.pi * u / 0.16) + 0.008 }
+            rings.append(ring(c, t, r, brim, u))
+            centers.append(c)
+        }
+        // pompom: a little ball past the tip
+        let tipT = norm(spine(1) - spine(0.94))
+        let pc = spine(1) + tipT * pomR * 0.6
+        let M = 6
+        for k in 0...M {
+            let v = Float(k) / Float(M)
+            let ang = .pi * v
+            let c = pc + tipT * (-cos(ang) * pomR)
+            rings.append(ring(c, tipT, max(sin(ang) * pomR, 0.004), true, 1))
+        }
+        for k in 0..<(rings.count - 1) {
+            // no skin between the end of the felt and the start of the ball
+            if k == N - 1 { continue }
+            for j in 0..<K {
+                let jb = (j + 1) % K
+                let v0 = rings[k][j], v1 = rings[k + 1][j]
+                let v2 = rings[k][jb], v3 = rings[k + 1][jb]
+                buf.tri(v0, v1, v2, mat: Mat.hat, oid: Fish.hatOid)
+                buf.tri(v2, v1, v3, mat: Mat.hat, oid: Fish.hatOid)
+            }
+        }
+        // caps, so the cone is closed at the head and at the tip
+        let capB = Vtx(s: cam.project(world(b0.x, b0.y, b0.z + lat)), lum: 0.6, p: V3(0, 1, 0))
+        let capT = Vtx(s: cam.project(world(centers[N - 1].x, centers[N - 1].y, centers[N - 1].z + lat)),
+                       lum: 0.5, p: V3(tipU, 0, 0))
+        for j in 0..<K {
+            let jb = (j + 1) % K
+            buf.tri(rings[0][j], capB, rings[0][jb], mat: Mat.hat, oid: Fish.hatOid)
+            buf.tri(rings[N - 1][j], capT, rings[N - 1][jb], mat: Mat.hat, oid: Fish.hatOid)
         }
     }
 }

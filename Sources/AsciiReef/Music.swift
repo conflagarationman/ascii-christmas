@@ -14,7 +14,7 @@ final class Music {
         if let p = player { return p }
         let bundle = Bundle(for: Music.self)
         guard let url = bundle.url(forResource: "ambient", withExtension: "m4a") else {
-            NSLog("AsciiReef: ambient.m4a is missing from the bundle")
+            NSLog("AsciiChristmas: ambient.m4a is missing from the bundle")
             return nil
         }
         do {
@@ -24,7 +24,7 @@ final class Music {
             player = p
             return p
         } catch {
-            NSLog("AsciiReef: cannot open the music: \(error)")
+            NSLog("AsciiChristmas: cannot open the music: \(error)")
             return nil
         }
     }

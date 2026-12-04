@@ -91,7 +91,7 @@ final class ReefRenderer {
             d.colorAttachments[0].pixelFormat = pixelFormat
             pipeline = try device.makeRenderPipelineState(descriptor: d)
         } catch {
-            NSLog("AsciiReef: shader setup failed: \(error)")
+            NSLog("AsciiChristmas: shader setup failed: \(error)")
             return nil
         }
     }

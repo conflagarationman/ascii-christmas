@@ -4,7 +4,7 @@
 # System Settings.
 #
 #   Tools/reefctl status              what is chosen, the timeout, the options, the host processes
-#   Tools/reefctl use [path.saver]    make ASCII Reef the screen saver (default: the installed copy)
+#   Tools/reefctl use [path.saver]    make ASCII Christmas the screen saver (default: the installed copy)
 #   Tools/reefctl idle <sec|0>        start the saver after this many seconds idle (0: never)
 #   Tools/reefctl get                 the options, as the saver reads them
 #   Tools/reefctl set k=v ...         music=on|off volume=0..1 hud=on|off lowest=0..1
@@ -17,12 +17,12 @@
 #   Tools/reefctl log [minutes]       what the saver and its hosts logged (default: follow live)
 set -euo pipefail
 
-NAME=AsciiReef
+NAME=AsciiChristmas
 INSTALLED="$HOME/Library/Screen Savers/$NAME.saver"
 STORE="$HOME/Library/Application Support/com.apple.wallpaper/Store/Index.plist"
 # the saver runs sandboxed in legacyScreenSaver and keeps its options in that container
 CONTAINER="$HOME/Library/Containers/com.apple.ScreenSaver.Engine.legacyScreenSaver/Data"
-SETTINGS="$CONTAINER/Library/Application Support/com.a0s.$NAME/settings.plist"
+SETTINGS="$CONTAINER/Library/Application Support/com.conflagarationman.$NAME/settings.plist"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 LOG=/usr/bin/log   # zsh has a builtin of that name
 
@@ -216,7 +216,7 @@ options)
     ;;
 
 log)
-    pred='process == "legacyScreenSaver" OR subsystem == "com.a0s.AsciiReef" OR eventMessage CONTAINS "AsciiReef"'
+    pred='process == "legacyScreenSaver" OR subsystem == "com.conflagarationman.AsciiChristmas" OR eventMessage CONTAINS "AsciiChristmas"'
     if [ -n "${2:-}" ]; then
         "$LOG" show --info --last "${2}m" --style compact --predicate "$pred"
     else

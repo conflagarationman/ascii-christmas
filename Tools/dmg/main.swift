@@ -36,7 +36,7 @@ func line(_ text: String, size: CGFloat, weight: NSFont.Weight, y: Double, alpha
     (text as NSString).draw(in: NSRect(x: 0, y: h - y - size * 1.4, width: w, height: size * 1.6), withAttributes: attrs)
 }
 
-line("Double-click AsciiReef to install it", size: 20, weight: .semibold, y: 48, alpha: 0.95)
+line("Double-click AsciiChristmas to install it", size: 20, weight: .semibold, y: 48, alpha: 0.95)
 line("System Settings opens with the screen saver selected", size: 13, weight: .regular, y: 80, alpha: 0.75)
 line("or drag it onto the Screen Savers folder", size: 13, weight: .regular, y: 330, alpha: 0.75)
 

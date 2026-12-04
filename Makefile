@@ -1,4 +1,4 @@
-NAME      := AsciiReef
+NAME      := AsciiChristmas
 SAVER     := build/$(NAME).saver
 MIN_OS    := 13.0
 ARCHS     := arm64 x86_64

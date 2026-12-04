@@ -6,6 +6,7 @@ enum Mat {
     static let direct: UInt8 = 1  // glyph and colour already final
     static let body: UInt8 = 2    // fish skin, shaded later from local coordinates
     static let arm: UInt8 = 3     // anemone tentacle
+    static let hat: UInt8 = 4     // the fish's Santa hat: red felt, white fur
 }
 
 struct Vtx {

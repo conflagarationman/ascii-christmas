@@ -1,7 +1,7 @@
 // Runs the built .saver the way the system does, but in a window:
 //
-//   reef-host build/AsciiReef.saver              a window to look at
-//   reef-host build/AsciiReef.saver --frames 60  no window: draw 60 frames, report, exit
+//   reef-host build/AsciiChristmas.saver              a window to look at
+//   reef-host build/AsciiChristmas.saver --frames 60  no window: draw 60 frames, report, exit
 //   reef-host ... --preview                      as the small preview in System Settings
 //   reef-host ... --mute                         a wide, low window: full grid, no music
 //   reef-host ... --options                      the Options sheet on its own, as System Settings shows it
@@ -9,7 +9,7 @@
 import AppKit
 import ScreenSaver
 
-var path = "build/AsciiReef.saver"
+var path = "build/AsciiChristmas.saver"
 var frames = 0
 var preview = false
 var options = false

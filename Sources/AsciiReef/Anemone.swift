@@ -6,8 +6,11 @@ import simd
 final class Anemone {
     static let nodes = 12
     static let ramp: [UInt8] = Array(".:;io08".utf8)
-    static let tipTint = rgb(218, 236, 255)
-    static let dimTint = rgb(112, 100, 150)
+    static let tipTint = rgb(130, 226, 150)
+    static let dimTint = rgb(34, 104, 64)
+    /// The string of lights: one bulb on the tip of each arm.
+    static let bulbs: [V3] = [rgb(255, 48, 56), rgb(60, 236, 96), rgb(255, 196, 40),
+                              rgb(70, 140, 255), rgb(255, 120, 220), rgb(255, 250, 235)]
 
     struct Arm {
         var root: V3
@@ -21,7 +24,13 @@ final class Anemone {
         /// how far the fish has bent each point away from where it rests: it
         /// eases off over a few seconds, it does not spring back
         var bend: [V3]
+        /// which colour its bulb is, and when it twinkles
+        var bulb: Int
+        var blink: Float
     }
+
+    /// The arm with the highest tip wears the star instead of a bulb.
+    private(set) var starArm = 0
 
     var arms: [Arm] = []
     let rx: Float
@@ -53,8 +62,30 @@ final class Anemone {
                 ph1: rng.range(0, TAU), ph2: rng.range(0, TAU),
                 f1: rng.range(0.5, 1.1), f2: rng.range(0.4, 0.9),
                 rest: rest, pos: rest, prev: rest,
-                bend: [V3](repeating: .zero, count: n)))
+                bend: [V3](repeating: .zero, count: n),
+                bulb: i % Anemone.bulbs.count, blink: rng.range(0, TAU)))
         }
+        var top: Float = -1
+        for (i, a) in arms.enumerated() where a.rest[n - 1].y > top {
+            top = a.rest[n - 1].y
+            starArm = i
+        }
+    }
+
+    /// Colour and brightness (0...1) of an arm's bulb now. They glow
+    /// softly, and a slow wave of brightness runs round the string.
+    func bulb(_ a: Int, _ t: Float) -> (color: V3, on: Float) {
+        let arm = arms[a]
+        let twinkle = 0.5 + 0.5 * sin(t * 1.9 + arm.blink)
+        let chase = 0.5 + 0.5 * sin(t * 0.9 - Float(a) * 0.45)
+        return (Anemone.bulbs[arm.bulb], 0.35 + 0.4 * twinkle * twinkle + 0.25 * chase)
+    }
+
+    /// Where the star sits: just past the tip of the tallest arm.
+    var starPos: V3 {
+        let p = arms[starArm].pos
+        let n = Anemone.nodes
+        return p[n - 1] + norm(p[n - 1] - p[n - 2]) * 0.08
     }
 
     func step(dt: Float, t: Float, fish: Fish) {

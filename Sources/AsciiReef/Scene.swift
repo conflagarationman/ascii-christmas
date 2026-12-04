@@ -27,12 +27,14 @@ final class ReefScene {
 
     private struct Snow { var p: V3; var ph: Float; var sp: Float; var drift: Float }
     private struct Bubble { var p: V3; var v: Float; var ph: Float; var size: Float; var delay: Float }
-    private struct Coral { var segs: [(a: V3, b: V3)]; var tips: [V3]; var ph: Float; var tint: V3 }
+    private struct Cane { var base: V3; var height: Float; var hook: Float; var side: Float }
+    private struct Present { var base: V3; var w: Float; var h: Float; var d: Float; var paper: V3; var ribbon: V3 }
 
     private var rng: RNG
     private var snow: [Snow] = []
     private var bubbles: [Bubble] = []
-    private var corals: [Coral] = []
+    private var canes: [Cane] = []
+    private var presents: [Present] = []
     private var nextBurst: Float = 5
     private var acc: Float = 0
     private let visW: Float
@@ -76,43 +78,35 @@ final class ReefScene {
             halfW: min(visW * 0.5, 3.8), top: min(topY, 3.6), eye: cam.pos,
             yLo: 0.30, zLo: -0.7, zHi: 1.1, home: rx, homeZ: anemone.rz)
 
-        for _ in 0..<Int(70 * max(visW, visH) / 2.7) {
+        for _ in 0..<Int(150 * max(visW, visH) / 2.7) {
             snow.append(Snow(
                 p: V3(rng.range(-visW, visW), rng.range(0.05, topY + 0.3), rng.range(-3, 3.2)),
                 ph: rng.range(0, TAU), sp: rng.range(0.4, 1.6), drift: rng.range(0.6, 1.4)))
         }
 
-        // a few sea fans beside the anemone
+        // candy canes stuck in the sand beside the anemone, and presents
+        // left at its foot
         let spots: [Float] = landscape ? [-1.0, 1.0, -1.75] : [-1.0, 1.0]
         for side in spots {
-            let x = side * (rx + rng.range(0.45, 0.8))
+            let x = side * (rx + rng.range(0.35, 0.6))
             if abs(x) > visW * 0.5 + 0.2 { continue }
-            corals.append(makeCoral(at: V3(x, 0, rng.range(-0.3, 0.3)), height: rng.range(0.42, 0.66)))
+            canes.append(Cane(base: V3(x, 0, rng.range(-0.4, -0.1)), height: rng.range(0.42, 0.62),
+                              hook: rng.range(0.09, 0.12), side: rng.uni() < 0.5 ? -1 : 1))
+        }
+        let papers = [rgb(40, 150, 80), rgb(210, 40, 50), rgb(70, 110, 230), rgb(235, 235, 240)]
+        let ribbons = [rgb(255, 205, 60), rgb(255, 245, 230), rgb(255, 70, 80), rgb(220, 40, 50)]
+        let gifts: [(Float, Float)] = landscape ? [(-0.62, 1.15), (0.55, 1.2), (1.45, 0.75)] : [(-0.55, 1.1), (0.5, 1.2)]
+        let first = rng.int(papers.count)
+        for (k, g) in gifts.enumerated() {
+            let pick = (first + k) % papers.count
+            presents.append(Present(
+                base: V3(g.0 * rx / 0.9, 0, g.1), w: rng.range(0.2, 0.3), h: rng.range(0.13, 0.22),
+                d: rng.range(0.16, 0.24), paper: papers[pick], ribbon: ribbons[pick]))
         }
 
         fish.pos = V3(rx * 0.9, 1.5, 0.6)
         // let the arms settle before the first frame
         for _ in 0..<90 { tick(1 / 60) }
-    }
-
-    private func makeCoral(at base: V3, height: Float) -> Coral {
-        var c = Coral(segs: [], tips: [], ph: rng.range(0, TAU),
-                      tint: lerp(rgb(226, 62, 84), rgb(236, 96, 60), rng.uni()))
-        func grow(_ p: V3, _ ang: Float, _ len: Float, _ depth: Int) {
-            let q = p + V3(sin(ang), cos(ang), rng.range(-0.12, 0.12)) * len
-            c.segs.append((p, q))
-            if depth == 0 {
-                c.tips.append(q)
-                return
-            }
-            let kids = rng.uni() < 0.25 ? 3 : 2
-            for k in 0..<kids {
-                let spread = (Float(k) / Float(kids - 1) - 0.5) * 1.1
-                grow(q, ang * 0.75 + spread + rng.range(-0.2, 0.2), len * rng.range(0.62, 0.8), depth - 1)
-            }
-        }
-        grow(base, rng.range(-0.15, 0.15), height * 0.3, 3)
-        return c
     }
 
     // MARK: simulation
@@ -133,10 +127,14 @@ final class ReefScene {
 
         for i in 0..<snow.count {
             var s = snow[i]
-            s.p.x += (0.03 * s.drift + 0.015 * sin(time * 0.2 + s.ph)) * h
-            s.p.y += (-0.012 + 0.01 * sin(time * 0.31 + s.ph * 2)) * h
+            // snow, drifting down and rocking from side to side
+            s.p.x += (0.02 * s.drift + 0.06 * sin(time * 0.7 * s.drift + s.ph)) * h
+            s.p.y -= (0.07 + 0.06 * s.sp) * h
             if s.p.x > visW { s.p.x -= 2 * visW }
-            if s.p.y < 0.03 { s.p.y = topY + 0.3 }
+            if s.p.y < 0.03 {
+                s.p.y = topY + 0.3
+                s.p.x = rng.range(-visW, visW)
+            }
             snow[i] = s
         }
 
@@ -178,39 +176,113 @@ final class ReefScene {
         buf.clear()
         anemone.draw(buf, cam)
         fish.draw(buf, cam, time: time)
-        drawCorals()
+        drawStar()
+        drawCanes()
+        drawPresents()
         drawParticles()
         resolve()
         if showHUD { drawHUD() }
         pack()
     }
 
-    /// Where a point of a sea fan is now. It sways with the water and, like
-    /// the arms of the anemone, goes along with the water the fish drags
-    /// past. The higher up the fan, the more it gives; the foot stays put.
-    @inline(__always) private func swayed(_ p: V3, _ ph: Float) -> V3 {
-        let near = exp(-simd_length_squared(p - fish.pos) / 0.2)
-        return p + V3(0.05 * p.y * sin(time * 0.6 + ph + p.y * 2), 0, 0) + fish.vel * (near * 0.5 * p.y)
+    /// A gold star on the tallest arm: rays that pulse, a bright heart.
+    private func drawStar() {
+        let c = anemone.starPos
+        let pulse = 0.8 + 0.2 * sin(time * 2.1)
+        let gold = rgb(255, 214, 80)
+        let core = cam.project(c)
+        let f = 0.55 + 0.45 * fog(core.z)
+        for k in 0..<5 {
+            let ang = Float(k) / 5 * TAU + 0.12 * sin(time * 0.3)
+            let len: Float = 0.16 * pulse
+            let tip = c + V3(sin(ang) * len, cos(ang) * len, 0)
+            var a = core, b = cam.project(tip)
+            a.z -= 0.03
+            b.z -= 0.03
+            buf.stroke(a, b, gold * (0.85 * f))
+            buf.plot(V3(b.x, b.y, b.z - 0.001), ch("*"), gold * f)
+        }
+        // short rays between the points, for the twinkle
+        for k in 0..<5 {
+            let ang = (Float(k) + 0.5) / 5 * TAU
+            let len: Float = 0.08 * (0.6 + 0.4 * sin(time * 3.3 + Float(k)))
+            var b = cam.project(c + V3(sin(ang) * len, cos(ang) * len, 0))
+            b.z -= 0.03
+            buf.plot(b, ch("."), gold * (0.7 * f))
+        }
+        buf.plot(V3(core.x, core.y, core.z - 0.05), ch("@"), rgb(255, 250, 220) * f)
     }
 
-    private func drawCorals() {
-        for c in corals {
-            for s in c.segs {
-                let a = cam.project(swayed(s.a, c.ph))
-                let b = cam.project(swayed(s.b, c.ph))
-                let lit = (0.35 + 0.9 * s.b.y) * fog(b.z)
-                buf.stroke(a, b, c.tint * min(lit, 0.85))
+    /// Candy canes: a stem and a hook, two cells thick, striped red and
+    /// white along their length.
+    private func drawCanes() {
+        let red = rgb(232, 36, 48), white = rgb(250, 246, 246)
+        for cn in canes {
+            // the path in world units: up the stem, then round the hook
+            var pts = [V3]()
+            let steps = 60
+            let stem = cn.height - cn.hook
+            for k in 0...steps {
+                pts.append(cn.base + V3(0, stem * Float(k) / Float(steps), 0))
             }
-            for (i, t) in c.tips.enumerated() {
-                let p = cam.project(swayed(t, c.ph) + V3(0, 0.02, 0))
-                let lit = min((0.5 + 0.9 * t.y) * fog(p.z), 1)
-                buf.plot(V3(p.x, p.y, p.z - 0.01), i % 3 == 0 ? ch("o") : ch("*"), c.tint * lit)
+            let hc = cn.base + V3(cn.side * cn.hook, stem, 0)
+            for k in 1...steps / 2 {
+                let a = Float.pi * Float(k) / Float(steps / 2)
+                pts.append(hc + V3(-cn.side * cn.hook * cos(a), cn.hook * sin(a), 0))
+            }
+            var arc: Float = 0
+            var prev = pts[0]
+            for p in pts {
+                arc += simd_length(p - prev)
+                prev = p
+                let sp = cam.project(p)
+                let lit = 0.55 + 0.45 * fog(sp.z)
+                // the stripes run round the cane at a slant
+                for dc in 0..<2 {
+                    let band = Int((arc * 22 + Float(dc) * 0.5).rounded(.down)) & 1
+                    let col = (band == 0 ? red : white) * lit * (dc == 0 ? 1 : 0.8)
+                    buf.plot(V3(sp.x + Float(dc) - 0.5, sp.y, sp.z), band == 0 ? ch("#") : ch("="), col)
+                }
+            }
+        }
+    }
+
+    /// Wrapped boxes on the sand, a ribbon each way and a bow on top.
+    private func drawPresents() {
+        for g in presents {
+            let c0 = cam.project(g.base + V3(-g.w / 2, 0, g.d / 2))
+            let c1 = cam.project(g.base + V3(g.w / 2, g.h, g.d / 2))
+            let top = cam.project(g.base + V3(-g.w / 2, g.h, -g.d / 2))
+            let x0 = Int(c0.x.rounded()), x1 = Int(c1.x.rounded())
+            let yb = Int(c0.y.rounded()), yt = Int(c1.y.rounded())
+            let ytop = min(Int(top.y.rounded()), yt - 1)
+            let mid = (x0 + x1) / 2, midY = (yb + yt) / 2
+            let lit = 0.55 + 0.45 * fog(c0.z)
+            if x1 - x0 < 3 || yb - yt < 2 { continue }
+            // the lid seen from above, then the front
+            for y in ytop...yb {
+                for x in x0...x1 {
+                    let onLid = y < yt
+                    let edge = x == x0 || x == x1 || y == yb
+                    let rib = x == mid || (!onLid && y == midY)
+                    var g8: UInt8 = onLid ? ch(":") : ch("#")
+                    var col = g.paper * (onLid ? 0.95 : 0.75)
+                    if edge && !onLid { g8 = x == x0 || x == x1 ? ch("|") : ch("_"); col = g.paper * 0.6 }
+                    if onLid && y == ytop { g8 = ch("_"); col = g.paper * 0.8 }
+                    if rib { g8 = x == mid ? ch("|") : ch("="); col = g.ribbon }
+                    buf.plot(V3(Float(x) + 0.5, Float(y) + 0.5, c0.z), g8, col * lit)
+                }
+            }
+            // the bow
+            let by = Float(ytop) - 0.5
+            for (dx, gl) in [(-1, ch("\\")), (0, ch("o")), (1, ch("/"))] {
+                buf.plot(V3(Float(mid + dx) + 0.5, by, c0.z - 0.01), gl, g.ribbon * lit)
             }
         }
     }
 
     private func drawParticles() {
-        let blue = rgb(104, 160, 250)
+        let blue = rgb(214, 228, 255)
         for s in snow {
             let p = cam.project(s.p)
             if p.z < 0.6 { continue }
@@ -249,19 +321,6 @@ final class ReefScene {
             }
         }
 
-        // light falls in slanted lanes; the dashes on a lane creep downwards
-        let lane = c + r
-        if lane % 3 == 0 {
-            let band = vnoise(Float(lane) * 0.042 + time * 0.025, 3.7)
-            var inten = max(0, band - 0.56) / 0.44
-            inten *= smooth(cam.cy + 8, cam.cy - 14, Float(r))
-            if inten > 0.04 {
-                let shift = Int(time * 1.3)
-                if hash01(lane, (r - shift) >> 2) < 0.5 {
-                    return (ch("/"), V3(0.30, 0.37, 0.52) * (0.22 + 0.7 * inten))
-                }
-            }
-        }
         return (0, .zero)
     }
 
@@ -316,12 +375,41 @@ final class ReefScene {
                         buf.color[i] = base * (0.36 + 0.7 * l)
                     }
 
+                case Mat.hat:
+                    n += 1
+                    let l = buf.lum[i]
+                    let fur = buf.par[i].y > 0.5
+                    let base = fur ? Fish.hatFur : Fish.hatRed
+                    let e = buf.rim(c, r)
+                    if e.edge && l < 0.55 {
+                        buf.glyph[i] = rimGlyph(e.gx, e.gy, round: true)
+                        buf.color[i] = base * (0.35 + 0.6 * l)
+                    } else if fur {
+                        let k = min(Int(l * 4), 3)
+                        buf.glyph[i] = Array("o%&@".utf8)[k]
+                        buf.color[i] = base * (0.5 + 0.5 * l)
+                    } else {
+                        let k = min(Int(pow(l, 0.85) * bodyN), Fish.ramp.count - 1)
+                        buf.glyph[i] = Fish.ramp[k]
+                        buf.color[i] = base * (0.36 + 0.7 * l)
+                    }
+
                 case Mat.arm:
                     let l = buf.lum[i]
+                    let p = buf.par[i]
+                    let a = Int(buf.oid[i]) - 100
+                    if p.x > 0.9 && a >= 0 && a < anemone.arms.count && a != anemone.starArm {
+                        // the bulb on the tip
+                        n += 1
+                        let (bc, on) = anemone.bulb(a, time)
+                        let k = min(Int(on * 3.2), 3)
+                        buf.glyph[i] = Array("o0O@".utf8)[k]
+                        buf.color[i] = bc * min(0.45 + 0.75 * on * (0.6 + 0.4 * l), 1.2)
+                        continue
+                    }
                     let e = buf.rim(c, r)
                     if e.edge {
                         n += 1
-                        let p = buf.par[i]
                         let g: UInt8
                         if abs(e.gx) + abs(e.gy) < 0.5 {
                             g = strokeGlyph(p.y, p.z)

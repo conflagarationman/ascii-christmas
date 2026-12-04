@@ -5,10 +5,10 @@ import Metal
 import ScreenSaver
 import os
 
-private let log = Logger(subsystem: "com.a0s.AsciiReef", category: "saver")
+private let log = Logger(subsystem: "com.conflagarationman.AsciiChristmas", category: "saver")
 
-@objc(AsciiReefView)
-public final class AsciiReefView: ScreenSaverView {
+@objc(AsciiChristmasView)
+public final class AsciiChristmasView: ScreenSaverView {
     // The frame is drawn with Metal into an IOSurface and handed to a plain
     // layer. A CAMetalLayer would be simpler, but it stays blank on some
     // displays: macOS 26 can give the saver a window that belongs to no
@@ -30,7 +30,7 @@ public final class AsciiReefView: ScreenSaverView {
     private var showHUD = true
     private var lowest: Float = 0
     private var sheet: SettingsSheet?
-    private static let live = NSHashTable<AsciiReefView>.weakObjects()
+    private static let live = NSHashTable<AsciiChristmasView>.weakObjects()
     private var startedAt: CFTimeInterval = 0
     private var dismissedAt: CFTimeInterval?
     private var lastWatch: CFTimeInterval = 0
@@ -57,7 +57,7 @@ public final class AsciiReefView: ScreenSaverView {
     private func setUp() {
         animationTimeInterval = 1.0 / 30.0
         wantsLayer = true
-        AsciiReefView.live.add(self)
+        AsciiChristmasView.live.add(self)
         log.info("view \(Int(self.bounds.width))x\(Int(self.bounds.height)) in \(ProcessInfo.processInfo.processName, privacy: .public)[\(getpid())]")
 
         guard let device = MTLCreateSystemDefaultDevice() else { return }
@@ -124,7 +124,7 @@ public final class AsciiReefView: ScreenSaverView {
     /// Any other host (the test host, for one) is taken at its word.
     private var isRealScreenSaver: Bool {
         guard ProcessInfo.processInfo.processName == "legacyScreenSaver" else { return true }
-        if AsciiReefView.isRunning("com.apple.ScreenSaver.Engine") {
+        if AsciiChristmasView.isRunning("com.apple.ScreenSaver.Engine") {
             return true
         }
         return NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.loginwindow"
@@ -174,7 +174,7 @@ public final class AsciiReefView: ScreenSaverView {
     /// Behind the lock screen the saver goes on; the System Settings preview
     /// is a full-size view shown scaled down.
     private var mayBeSeen: Bool {
-        isRealScreenSaver || AsciiReefView.screenIsLocked
+        isRealScreenSaver || AsciiChristmasView.screenIsLocked
             || NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.systempreferences"
     }
 
@@ -214,15 +214,15 @@ public final class AsciiReefView: ScreenSaverView {
         surfaces = []
         targets = []
         canvas?.layer?.contents = nil
-        let all = AsciiReefView.live.allObjects
+        let all = AsciiChristmasView.live.allObjects
         log.notice("dormant; \(all.filter { !$0.dormant }.count) of \(all.count) views still drawing")
         leaveIfNothingToShow()
     }
 
     private func leaveIfNothingToShow() {
         guard ProcessInfo.processInfo.processName == "legacyScreenSaver",
-              AsciiReefView.live.allObjects.allSatisfy({ $0.dormant }),
-              !AsciiReefView.isRunning("com.apple.systempreferences") else { return }
+              AsciiChristmasView.live.allObjects.allSatisfy({ $0.dormant }),
+              !AsciiChristmasView.isRunning("com.apple.systempreferences") else { return }
         log.notice("nothing left to show: leaving")
         exit(0)
     }

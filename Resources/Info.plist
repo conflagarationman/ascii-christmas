@@ -5,26 +5,26 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>ASCII Reef</string>
+	<string>ASCII Christmas</string>
 	<key>CFBundleExecutable</key>
-	<string>AsciiReef</string>
+	<string>AsciiChristmas</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.a0s.AsciiReef</string>
+	<string>com.conflagarationman.AsciiChristmas</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>ASCII Reef</string>
+	<string>ASCII Christmas</string>
 	<key>CFBundlePackageType</key>
 	<string>BNDL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0.6</string>
+	<string>1.0.0</string>
 	<key>CFBundleVersion</key>
-	<string>7</string>
+	<string>1</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>MIT License</string>
 	<key>NSPrincipalClass</key>
-	<string>AsciiReefView</string>
+	<string>AsciiChristmasView</string>
 </dict>
 </plist>

@@ -2,7 +2,7 @@ import AppKit
 import ScreenSaver
 import os
 
-private let settingsLog = Logger(subsystem: "com.a0s.AsciiReef", category: "options")
+private let settingsLog = Logger(subsystem: "com.conflagarationman.AsciiChristmas", category: "options")
 
 /// What the user can change in "Options…".
 ///
@@ -12,12 +12,12 @@ private let settingsLog = Logger(subsystem: "com.a0s.AsciiReef", category: "opti
 /// "Play ambient music" was never seen as off. A file in Application Support
 /// is something both the options sheet and the saver itself can read back.
 enum Settings {
-    static let module = "com.a0s.AsciiReef"
+    static let module = "com.conflagarationman.AsciiChristmas"
 
     private struct Values: Equatable {
         var music = true
         var volume: Float = 0.6
-        var hud = true
+        var hud = false
         /// The lowest level the fish swims at, as a share of the highest:
         /// 0 lets it go all the way down, 1 keeps it at the top.
         var lowest: Float = 0
@@ -31,7 +31,7 @@ enum Settings {
         }
     }
 
-    /// `~/Library/Application Support/com.a0s.AsciiReef/settings.plist`.
+    /// `~/Library/Application Support/com.conflagarationman.AsciiChristmas/settings.plist`.
     /// Inside the sandbox "~" is the host's container,
     /// `~/Library/Containers/com.apple.ScreenSaver.Engine.legacyScreenSaver/Data`,
     /// the one place the saver is allowed to write to.
@@ -144,10 +144,10 @@ final class SettingsSheet: NSObject {
             contentRect: NSRect(x: 0, y: 0, width: 340, height: 234),
             styleMask: [.titled], backing: .buffered, defer: true)
         super.init()
-        window.title = "ASCII Reef"
+        window.title = "ASCII Christmas"
         window.isReleasedWhenClosed = false
 
-        let title = NSTextField(labelWithString: "ASCII Reef")
+        let title = NSTextField(labelWithString: "ASCII Christmas")
         title.font = .boldSystemFont(ofSize: 14)
         let volumeLabel = NSTextField(labelWithString: "Volume")
         let lowestLabel = NSTextField(labelWithString: "Fish's lowest level")
