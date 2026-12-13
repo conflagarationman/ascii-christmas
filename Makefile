@@ -7,6 +7,7 @@ SWIFTFLAGS := -O -wmo -swift-version 5 -parse-as-library -module-name $(NAME)
 
 CORE      := $(addprefix Sources/AsciiReef/,Core.swift CellBuffer.swift Fish.swift Anemone.swift Scene.swift Renderer.swift)
 SOURCES   := $(wildcard Sources/AsciiReef/*.swift)
+THUMBNAILS := Resources/thumbnail.png Resources/thumbnail@2x.png
 INSTALL_DIR := $(HOME)/Library/Screen Savers
 
 # Signing. The default is an ad-hoc signature, which is enough for a copy you
@@ -33,7 +34,7 @@ else
 NOTARY_AUTH := --keychain-profile "$(NOTARY_PROFILE)"
 endif
 
-.PHONY: all saver install uninstall run check music thumbnail frame promo zip notarize dmg clean
+.PHONY: all saver install uninstall run check music reef-music thumbnail frame promo zip notarize dmg clean
 
 all: saver
 
@@ -44,13 +45,13 @@ build/%/$(NAME): $(SOURCES)
 	$(SWIFTC) $(SWIFTFLAGS) -target $*-apple-macos$(MIN_OS) \
 		-emit-library -Xlinker -bundle -o $@ $(SOURCES)
 
-$(SAVER): $(foreach a,$(ARCHS),build/$(a)/$(NAME)) Resources/Info.plist Resources/ambient.m4a
+$(SAVER): $(foreach a,$(ARCHS),build/$(a)/$(NAME)) Resources/Info.plist Resources/ambient.m4a $(THUMBNAILS)
 	rm -rf $@
 	mkdir -p $@/Contents/MacOS $@/Contents/Resources
 	lipo -create $(foreach a,$(ARCHS),build/$(a)/$(NAME)) -output $@/Contents/MacOS/$(NAME)
 	cp Resources/Info.plist $@/Contents/Info.plist
 	cp Resources/ambient.m4a $@/Contents/Resources/
-	@if [ -f Resources/thumbnail.png ]; then cp Resources/thumbnail*.png $@/Contents/Resources/; fi
+	cp $(THUMBNAILS) $@/Contents/Resources/
 	codesign $(SIGN_FLAGS) $@
 	@echo "built $@"
 
@@ -94,13 +95,17 @@ thumbnail: build/reef-render
 	sips -z 360 576 build/thumb.png --out Resources/thumbnail@2x.png >/dev/null
 
 # the music is generated, not recorded: `make music` writes it again
+music: Tools/xmas-music/silent_night.py
+	@mkdir -p build
+	python3 $< build/ambient.wav
+	afconvert -f m4af -d aac -b 160000 -q 127 build/ambient.wav Resources/ambient.m4a
+
 build/reef-music: Tools/music/main.swift
 	@mkdir -p build
 	$(SWIFTC) -O -wmo -swift-version 5 Tools/music/main.swift -o $@
 
-music: build/reef-music
-	build/reef-music build/ambient.wav
-	afconvert -f m4af -d aac -b 160000 -q 127 build/ambient.wav Resources/ambient.m4a
+reef-music: build/reef-music
+	build/reef-music build/reef.wav
 
 # preview clips with sound, 16:9 and 9:16 (needs ffmpeg)
 promo: build/reef-render
